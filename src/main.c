@@ -50,6 +50,7 @@ static const char update_indicator[] = {'\\', '|', '/', '-'};
 static struct nrf_modem_gnss_pvt_data_frame last_pvt;
 static uint64_t fix_timestamp;
 static uint32_t time_blocked;
+static uint32_t fixtime = 0;
 
 /* Reference position. */
 static bool ref_used;
@@ -647,6 +648,10 @@ static void print_satellite_stats(struct nrf_modem_gnss_pvt_data_frame *pvt_data
 	}
 
 	printf("Tracking: %2d Using: %2d Unhealthy: %d\n", tracked, in_fix, unhealthy);
+    if (fixtime > 0)
+    {
+        printf("Time to Fix (seconds): %d\n", fixtime);
+    }
 }
 
 static void print_flags(struct nrf_modem_gnss_pvt_data_frame *pvt_data)
@@ -763,8 +768,8 @@ int main(void)
 					goto handle_nmea;
 				}
 
-				printf("\033[1;1H");
-				printf("\033[2J");
+				// printf("\033[1;1H");
+				// printf("\033[2J");
 				print_satellite_stats(&last_pvt);
 				print_flags(&last_pvt);
 				printf("-----------------------------------\n");
@@ -773,14 +778,19 @@ int main(void)
 					fix_timestamp = k_uptime_get();
 					print_fix_data(&last_pvt);
 					print_distance_from_reference(&last_pvt);
-				} else {
-					printf("Seconds since last fix: %d\n",
-					       (uint32_t)((k_uptime_get() - fix_timestamp) / 1000));
+                    if (fixtime == 0)                                           // got a location fix, record elapsed
+                    {
+                        fixtime = (uint32_t)((k_uptime_get() - fix_timestamp) / 1000);
+                    }
+				} 
+                else                                                    // still searching
+                {
+					printf("Seconds since last fix: %d\n", (uint32_t)((k_uptime_get() - fix_timestamp) / 1000));
 					cnt++;
 					printf("Searching [%c]\n", update_indicator[cnt%4]);
 				}
 
-				printf("\nNMEA strings:\n\n");
+				printf("\nNMEA strings:\n");
 			}
 		}
 
